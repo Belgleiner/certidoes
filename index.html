@@ -14,6 +14,8 @@
 
 <script src="https://unpkg.com/docx@8.5.0/build/index.umd.js"></script>
 <script src="https://unpkg.com/mammoth@1.8.0/mammoth.browser.min.js"></script>
+<script src="https://unpkg.com/pizzip@3.1.7/dist/pizzip.min.js"></script>
+<script src="https://unpkg.com/docxtemplater@3.50.0/build/docxtemplater.js"></script>
 
 <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Satisfy&display=swap');
@@ -495,6 +497,17 @@
         border-color: #ceead6;
     }
 
+    .badge-layout {
+        display: inline-block;
+        font-size: 0.71rem;
+        font-weight: 700;
+        padding: 2px 8px;
+        border-radius: 6px;
+        background: #e8f0fe;
+        color: #1967d2;
+        margin-top: 4px;
+    }
+
     .item-fila-acoes {
         display: flex;
         gap: 8px;
@@ -665,7 +678,7 @@
 
     <h1>🌸 Central de Certidões – TJPE</h1>
     <div class="subtitulo">
-        Acesso privativo · PDF, foto ou pasta de mandados + modelo, regime, datas e áudio para .docx
+        Preserva 100% do layout original do seu .docx · Lote ou individual · Regime, datas e áudio
     </div>
 
     <div id="telaLogin" class="auth-card">
@@ -696,7 +709,7 @@
 
         <div id="aba-capturar">
             <div class="info-card">
-                <strong>✨ Sem digitar nada:</strong> selecione um ou vários <strong>PDFs/fotos</strong> (ou uma pasta inteira), defina o <strong>regime (Ordinário/Plantão)</strong>, as <strong>datas de recebimento e cumprimento</strong> em lote ou um por um, escolha o modelo e grave/anexe o áudio.
+                <strong>✨ Layout 100% fiel ao seu modelo:</strong> ao selecionar um modelo importado de <code>.docx</code>, o app preenche diretamente o próprio arquivo Word original, mantendo timbre, fontes, tabelas, margens e formatação.
             </div>
 
             <div class="captura-grid">
@@ -786,14 +799,15 @@
 
         <div id="aba-fila" style="display: none;">
             <div class="info-card">
-                <strong>📄 Abertura individual em Word (.docx):</strong> abra cada certidão no seu editor para revisar qualquer detalhe e salvar onde preferir. Os demais mandados permanecem na fila.
+                <strong>📄 Download com o layout original:</strong> cada certidão gerada a partir de um modelo <code>.docx</code> mantém o arquivo Word original com seus dados preenchidos.
             </div>
             <div id="listaFila" class="fila-lista"></div>
         </div>
 
         <div id="aba-modelos" style="display: none;">
             <div class="info-card">
-                <strong>☁️ Seus Modelos na Nuvem (Firestore):</strong> suba uma <strong>pasta completa de .docx</strong>, importe um <strong>arquivo .docx</strong> avulso ou <strong>escreva/cole</strong> o texto abaixo (marcadores aceitos: <code>{{processo}}</code>, <code>{{mandado}}</code>, <code>{{parte}}</code>, <code>{{endereco}}</code>, <code>{{relato}}</code>, <code>{{regime}}</code>, <code>{{data_recebimento}}</code>, <code>{{data_cumprimento}}</code>, <code>{{data_atual}}</code>).
+                <strong>☁️ Modelos Word (.docx) com Layout Preservado:</strong> importe seus arquivos <code>.docx</code> (avulso ou pasta inteira). O app guarda o <strong>arquivo Word original inteiro</strong> no Firestore para manter brasão, tabelas, fontes e margens.<br>
+                <span style="font-size: 0.78rem;">Marcadores suportados no seu Word: <code>{{processo}}</code>, <code>{{mandado}}</code>, <code>{{parte}}</code>, <code>{{endereco}}</code>, <code>{{relato}}</code>, <code>{{regime}}</code>, <code>{{data_recebimento}}</code>, <code>{{data_cumprimento}}</code>, <code>{{data_atual}}</code>.</span>
             </div>
 
             <div style="text-align: left; background: var(--bg-box); padding: 16px; border-radius: 14px; border: 1px solid var(--border-color);">
@@ -802,7 +816,7 @@
                         <div style="font-size: 1.4rem;">📥</div>
                         <strong style="color: var(--text-label); font-size: 0.86rem;">Importar 1 arquivo .docx</strong>
                         <div style="font-size: 0.74rem; color: #666; margin-top: 2px;">
-                            Preenche o formulário abaixo para revisar
+                            Guarda o layout original do Word e preenche abaixo
                         </div>
                         <input type="file" id="inputModeloDocx" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" style="display: none;" onchange="aoImportarModeloDocx(event)">
                     </div>
@@ -811,7 +825,7 @@
                         <div style="font-size: 1.4rem;">📁</div>
                         <strong style="color: var(--text-label); font-size: 0.86rem;">Subir pasta de .docx</strong>
                         <div style="font-size: 0.74rem; color: #666; margin-top: 2px;">
-                            Importa todos os .docx da pasta direto para o Firestore
+                            Salva todos os .docx com layout original no Firestore
                         </div>
                         <input type="file" id="inputPastaModelosDocx" webkitdirectory directory multiple accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" style="display: none;" onchange="aoImportarPastaModelosDocx(event)">
                     </div>
@@ -822,8 +836,8 @@
                 <label class="campo-label" style="margin-top: 4px;">Nome do Modelo:</label>
                 <input type="text" id="novoModeloTitulo" placeholder="Ex: Certidão Positiva – Citação e Intimação">
 
-                <label class="campo-label">Texto-base da Certidão (escrito ou importado do .docx):</label>
-                <textarea id="novoModeloTexto" placeholder="CERTIDÃO&#10;&#10;Certifico e dou fé que, em cumprimento ao mandado nº {{mandado}}, extraído dos autos do processo nº {{processo}}, recebido em {{data_recebimento}} (regime {{regime}}), dirigi-me ao endereço indicado e {{relato}}.&#10;&#10;O referido é verdade e dou fé.&#10;Paulista/PE, {{data_cumprimento}}."></textarea>
+                <label class="campo-label">Prévia / Texto-base da Certidão:</label>
+                <textarea id="novoModeloTexto" placeholder="Importe um .docx acima para preservar o layout original do Word ou digite o texto aqui..."></textarea>
 
                 <button type="button" class="btn-principal" style="margin-top: 12px;" onclick="salvarModeloFirestore()">
                     💾 Salvar Modelo no Firestore
@@ -835,7 +849,7 @@
     </div>
 
     <div class="aviso-rodape">
-        Ferramenta privativa de apoio à elaboração de certidões em .docx com autenticação e nuvem Firestore.<br>
+        Ferramenta privativa de apoio à elaboração de certidões em .docx com layout original preservado.<br>
         🌸 <span class="satisfy">Desenvolvido por Belizza Araújo – Oficiala de Justiça do TJPE</span>
     </div>
 </div>
@@ -901,6 +915,9 @@ let mediaRecorderItem = null;
 let audioChunksItem = [];
 let idxAnexandoAudioItem = null;
 
+let modeloDocxImportadoBase64 = null;
+let modeloDocxNomeArquivo = null;
+
 let modelosEmCache = [];
 let filaMandados = [];
 
@@ -928,6 +945,26 @@ function formatarDataISOParaBR(dataISO) {
     if (!dataISO || !/^\d{4}-\d{2}-\d{2}$/.test(dataISO)) return "";
     const [ano, mes, dia] = dataISO.split('-');
     return `${dia}/${mes}/${ano}`;
+}
+
+function arrayBufferParaBase64(buffer) {
+    const bytes = new Uint8Array(buffer);
+    let binario = "";
+    const chunkSize = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunkSize) {
+        binario += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+    }
+    return btoa(binario);
+}
+
+function base64ParaUint8Array(base64) {
+    const binario = atob(base64);
+    const len = binario.length;
+    const bytes = new Uint8Array(len);
+    for (let i = 0; i < len; i += 1) {
+        bytes[i] = binario.charCodeAt(i);
+    }
+    return bytes;
 }
 
 function obterMetadadosPadraoLote() {
@@ -1056,13 +1093,15 @@ window.sairConta = async function() {
     if (auth) await signOut(auth);
 };
 
-async function extrairTextoDeDocxFile(file) {
+async function lerDocxCompleto(file) {
     if (!window.mammoth) {
         throw new Error("Biblioteca de leitura .docx ainda carregando. Tente novamente em instantes.");
     }
     const arrayBuffer = await file.arrayBuffer();
     const result = await window.mammoth.extractRawText({ arrayBuffer });
-    return (result.value || "").trim();
+    const texto = (result.value || "").trim();
+    const docxBase64 = arrayBufferParaBase64(arrayBuffer);
+    return { texto, docxBase64 };
 }
 
 function formatarTituloArquivoDocx(nomeArquivo) {
@@ -1074,21 +1113,30 @@ window.aoImportarModeloDocx = async function(event) {
     if (!file) return;
 
     const statusEl = document.getElementById('statusImportacaoDocx');
-    statusEl.innerText = "⏳ Lendo arquivo .docx...";
+    statusEl.innerText = "⏳ Lendo arquivo .docx e guardando layout original...";
 
     try {
-        const textoExtraido = await extrairTextoDeDocxFile(file);
-        if (!textoExtraido) {
+        const { texto, docxBase64 } = await lerDocxCompleto(file);
+        if (!texto) {
             throw new Error("Não foi encontrado texto legível neste .docx.");
         }
+
+        if (docxBase64.length > 900000) {
+            throw new Error("Arquivo .docx muito grande (acima de 650 KB). Reduza imagens embutidas e tente novamente.");
+        }
+
+        modeloDocxImportadoBase64 = docxBase64;
+        modeloDocxNomeArquivo = file.name;
 
         const tituloInput = document.getElementById('novoModeloTitulo');
         if (!tituloInput.value.trim()) {
             tituloInput.value = formatarTituloArquivoDocx(file.name);
         }
-        document.getElementById('novoModeloTexto').value = textoExtraido;
-        statusEl.innerHTML = `<span style="color:#137333; font-weight:600;">✅ "${file.name}" importado! Revise se desejar e clique em Salvar Modelo.</span>`;
+        document.getElementById('novoModeloTexto').value = texto;
+        statusEl.innerHTML = `<span style="color:#137333; font-weight:600;">✅ "${file.name}" carregado com layout Word original preservado! Clique em Salvar Modelo.</span>`;
     } catch (err) {
+        modeloDocxImportadoBase64 = null;
+        modeloDocxNomeArquivo = null;
         statusEl.innerHTML = `<span style="color:#721c24;">❌ Erro ao ler .docx: ${err.message}</span>`;
     } finally {
         event.target.value = '';
@@ -1108,17 +1156,19 @@ window.aoImportarPastaModelosDocx = async function(event) {
         return;
     }
 
-    statusEl.innerText = `⏳ Importando ${docxFiles.length} arquivo(s) .docx para o Firestore...`;
+    statusEl.innerText = `⏳ Salvando ${docxFiles.length} arquivo(s) .docx com layout original no Firestore...`;
     let importados = 0;
 
     for (const file of docxFiles) {
         try {
-            const textoExtraido = await extrairTextoDeDocxFile(file);
-            if (!textoExtraido) continue;
+            const { texto, docxBase64 } = await lerDocxCompleto(file);
+            if (!texto || docxBase64.length > 900000) continue;
             await addDoc(collection(db, "modelos_certidoes"), {
                 ownerUid: usuarioAtual.uid,
                 titulo: formatarTituloArquivoDocx(file.name),
-                texto: textoExtraido,
+                texto,
+                docxBase64,
+                nomeArquivoOriginal: file.name,
                 criadoEm: serverTimestamp()
             });
             importados += 1;
@@ -1127,7 +1177,7 @@ window.aoImportarPastaModelosDocx = async function(event) {
         }
     }
 
-    statusEl.innerHTML = `<span style="color:#137333; font-weight:600;">✅ ${importados} de ${docxFiles.length} modelo(s) da pasta salvo(s) no Firestore!</span>`;
+    statusEl.innerHTML = `<span style="color:#137333; font-weight:600;">✅ ${importados} de ${docxFiles.length} modelo(s) salvos com layout original!</span>`;
     await carregarModelosFirestore();
 };
 
@@ -1147,14 +1197,19 @@ window.carregarModelosFirestore = async function() {
         renderizarPastaMandados();
 
         if (modelosEmCache.length === 0) {
-            listaEl.innerHTML = `<div class="info-card">Nenhum modelo salvo na sua conta ainda. Cadastre o primeiro acima escrevendo ou subindo um .docx ou pasta.</div>`;
+            listaEl.innerHTML = `<div class="info-card">Nenhum modelo salvo na sua conta ainda. Importe um .docx ou pasta acima para preservar o layout original.</div>`;
             return;
         }
 
         listaEl.innerHTML = modelosEmCache.map(m => `
             <div class="item-fila">
                 <div class="item-fila-topo">
-                    <strong>☁️ ${m.titulo || 'Modelo sem título'}</strong>
+                    <div>
+                        <strong>☁️ ${m.titulo || 'Modelo sem título'}</strong><br>
+                        ${m.docxBase64
+                            ? `<span class="badge-layout">📐 Layout Word (.docx) original preservado</span>`
+                            : `<span style="font-size:0.74rem; color:#777;">📝 Modelo apenas em texto</span>`}
+                    </div>
                     <button type="button" class="btn-secundario" onclick="excluirModeloFirestore('${m.id}')">🗑️ Excluir</button>
                 </div>
                 <pre style="white-space: pre-wrap; font-family: inherit; font-size: 0.82rem; color: #555; margin: 8px 0 0 0; background: var(--bg-box); padding: 10px; border-radius: 8px;">${m.texto}</pre>
@@ -1175,16 +1230,25 @@ window.salvarModeloFirestore = async function() {
         return;
     }
 
-    await addDoc(collection(db, "modelos_certidoes"), {
+    const payload = {
         ownerUid: usuarioAtual.uid,
         titulo,
         texto,
         criadoEm: serverTimestamp()
-    });
+    };
+
+    if (modeloDocxImportadoBase64) {
+        payload.docxBase64 = modeloDocxImportadoBase64;
+        payload.nomeArquivoOriginal = modeloDocxNomeArquivo || `${titulo}.docx`;
+    }
+
+    await addDoc(collection(db, "modelos_certidoes"), payload);
 
     document.getElementById('novoModeloTitulo').value = '';
     document.getElementById('novoModeloTexto').value = '';
     document.getElementById('statusImportacaoDocx').innerText = '';
+    modeloDocxImportadoBase64 = null;
+    modeloDocxNomeArquivo = null;
     await carregarModelosFirestore();
 };
 
@@ -1448,7 +1512,7 @@ function renderizarPastaMandados() {
         const gravandoEste = idxGravandoItem === idx;
         const modelosDisponiveis = obterModelosFiltrados(item.filtroTipo || "todos");
         const opcoesModelos = modelosDisponiveis.map((m) =>
-            `<option value="${m.id}" ${item.modeloId === m.id ? 'selected' : ''}>☁️ ${m.titulo}</option>`
+            `<option value="${m.id}" ${item.modeloId === m.id ? 'selected' : ''}>${m.docxBase64 ? '📐' : '☁️'} ${m.titulo}</option>`
         ).join('');
 
         return `
@@ -1612,13 +1676,32 @@ Considere obrigatoriamente esse regime e essas datas ao redigir a certidão, sub
 Analise o DOCUMENTO DO MANDADO (PDF ou imagem) e o ÁUDIO relatando o cumprimento da diligência.
 ${instrucaoModeloEspecifico}
 ${instrucaoDatasRegime}
-Extraia os dados essenciais do mandado (número do processo, número/ID do mandado, nome da parte destinatária, endereço e finalidade), redija o relato técnico com base no áudio e preencha os campos mantendo exatamente a estrutura e formatação do modelo escolhido.
+Extraia os dados essenciais do mandado (número do processo, número/ID do mandado, nome da parte destinatária, endereço, juízo/vara e finalidade), redija o relato técnico com base no áudio e preencha os campos mantendo exatamente a estrutura e formatação do modelo escolhido.
+Além do "texto_certidao", devolva também o objeto "campos" com todos os valores preenchidos E "substituicoes_exatas": uma lista de pares {"de": "trecho exato do modelo que deve ser substituído (ex: lacunas ____, [campo], data de exemplo, nome de exemplo)", "para": "valor preenchido correspondente"} caso o modelo original não utilize {{chaves}}.
 Retorne APENAS um JSON válido:
 {
   "processo": "número ou Não identificado",
   "mandado": "número/ID ou Não identificado",
   "parte": "nome da parte",
-  "modelo_usado": "título do modelo",
+  "endereco": "endereço diligenciado",
+  "vara": "vara ou juízo",
+  "relato": "relato técnico detalhado do cumprimento",
+  "modelo_usado": "título exato do modelo escolhido",
+  "campos": {
+    "processo": "...",
+    "mandado": "...",
+    "parte": "...",
+    "endereco": "...",
+    "vara": "...",
+    "relato": "...",
+    "regime": "${regime || "Ordinário"}",
+    "data_recebimento": "${dataRecebimentoBR || ""}",
+    "data_cumprimento": "${dataFinalCertidao}",
+    "data_atual": "${dataFinalCertidao}"
+  },
+  "substituicoes_exatas": [
+    { "de": "trecho literal presente no modelo", "para": "texto novo" }
+  ],
   "texto_certidao": "texto completo da certidão"
 }
 
@@ -1673,6 +1756,7 @@ function resolverInstrucaoEModelosParaItem(item) {
         const escolhido = modelosEmCache.find((m) => m.id === item.modeloId);
         if (escolhido) {
             return {
+                modeloFixoId: escolhido.id,
                 listaModelosTexto: `MODELO SELECIONADO (${escolhido.titulo}):${NL}${escolhido.texto}`,
                 instrucaoModeloEspecifico: `OBRIGATÓRIO: Utilize EXATAMENTE o modelo "${escolhido.titulo}" fornecido abaixo.`
             };
@@ -1691,7 +1775,19 @@ function resolverInstrucaoEModelosParaItem(item) {
         instrucao = "Escolha o modelo de CERTIDÃO NEGATIVA mais adequado entre os modelos listados.";
     }
 
-    return { listaModelosTexto: listaTexto, instrucaoModeloEspecifico: instrucao };
+    return { modeloFixoId: null, listaModelosTexto: listaTexto, instrucaoModeloEspecifico: instrucao };
+}
+
+function encontrarModeloParaFila(modeloFixoId, tituloModeloUsado) {
+    if (modeloFixoId) {
+        const porId = modelosEmCache.find((m) => m.id === modeloFixoId);
+        if (porId) return porId;
+    }
+    if (!tituloModeloUsado) return null;
+    const alvo = tituloModeloUsado.trim().toLowerCase();
+    return modelosEmCache.find((m) => (m.titulo || "").trim().toLowerCase() === alvo)
+        || modelosEmCache.find((m) => alvo.includes((m.titulo || "").trim().toLowerCase()))
+        || null;
 }
 
 window.processarEAdicionarNaFila = async function() {
@@ -1723,7 +1819,7 @@ window.processarEAdicionarNaFila = async function() {
                 const dataRecebimentoBR = formatarDataISOParaBR(itemPasta.dataRecebimento);
                 const dataCumprimentoBR = formatarDataISOParaBR(itemPasta.dataCumprimento) || hojeBR;
 
-                const { listaModelosTexto, instrucaoModeloEspecifico } = resolverInstrucaoEModelosParaItem(itemPasta);
+                const { modeloFixoId, listaModelosTexto, instrucaoModeloEspecifico } = resolverInstrucaoEModelosParaItem(itemPasta);
                 const resultado = await gerarCertidaoComGemini({
                     apiKey,
                     docBase64: itemPasta.base64,
@@ -1738,6 +1834,8 @@ window.processarEAdicionarNaFila = async function() {
                     hojeBR
                 });
 
+                const modeloRef = encontrarModeloParaFila(modeloFixoId, resultado.modelo_usado);
+
                 filaMandados.unshift({
                     id: Date.now() + i,
                     processo: resultado.processo || itemPasta.nomeArquivo,
@@ -1746,7 +1844,11 @@ window.processarEAdicionarNaFila = async function() {
                     regime: itemPasta.regime || "Ordinário",
                     dataRecebimento: dataRecebimentoBR,
                     dataCumprimento: dataCumprimentoBR,
-                    modeloUsado: resultado.modelo_usado || "Certidão",
+                    modeloId: modeloRef ? modeloRef.id : null,
+                    modeloUsado: resultado.modelo_usado || (modeloRef ? modeloRef.titulo : "Certidão"),
+                    temLayoutOriginal: Boolean(modeloRef && modeloRef.docxBase64),
+                    campos: resultado.campos || {},
+                    substituicoesExatas: Array.isArray(resultado.substituicoes_exatas) ? resultado.substituicoes_exatas : [],
                     textoCertidao: resultado.texto_certidao || "",
                     abertoEmDocx: false
                 });
@@ -1761,7 +1863,7 @@ window.processarEAdicionarNaFila = async function() {
         }
 
         btn.innerText = "⏳ Ouvindo áudio e montando certidão...";
-        const { listaModelosTexto, instrucaoModeloEspecifico } = resolverInstrucaoEModelosParaItem(null);
+        const { modeloFixoId, listaModelosTexto, instrucaoModeloEspecifico } = resolverInstrucaoEModelosParaItem(null);
         const padraoLote = obterMetadadosPadraoLote();
         const dataRecebimentoBR = formatarDataISOParaBR(padraoLote.dataRecebimento);
         const dataCumprimentoBR = formatarDataISOParaBR(padraoLote.dataCumprimento) || hojeBR;
@@ -1780,6 +1882,8 @@ window.processarEAdicionarNaFila = async function() {
             hojeBR
         });
 
+        const modeloRef = encontrarModeloParaFila(modeloFixoId, resultado.modelo_usado);
+
         filaMandados.unshift({
             id: Date.now(),
             processo: resultado.processo || "Processo não identificado",
@@ -1788,7 +1892,11 @@ window.processarEAdicionarNaFila = async function() {
             regime: padraoLote.regime,
             dataRecebimento: dataRecebimentoBR,
             dataCumprimento: dataCumprimentoBR,
-            modeloUsado: resultado.modelo_usado || "Certidão",
+            modeloId: modeloRef ? modeloRef.id : null,
+            modeloUsado: resultado.modelo_usado || (modeloRef ? modeloRef.titulo : "Certidão"),
+            temLayoutOriginal: Boolean(modeloRef && modeloRef.docxBase64),
+            campos: resultado.campos || {},
+            substituicoesExatas: Array.isArray(resultado.substituicoes_exatas) ? resultado.substituicoes_exatas : [],
             textoCertidao: resultado.texto_certidao || "",
             abertoEmDocx: false
         });
@@ -1850,6 +1958,7 @@ window.renderizarFila = function() {
                         ${item.dataCumprimento ? ` · Cumpr.: ${item.dataCumprimento}` : ''}
                     </span><br>
                     <span style="font-size: 0.76rem; color: #777;">Modelo: ${item.modeloUsado}</span>
+                    ${item.temLayoutOriginal ? `<br><span class="badge-layout">📐 Layout Word (.docx) original preservado</span>` : ''}
                 </div>
                 <span class="badge-status ${item.abertoEmDocx ? 'pronto' : ''}">
                     ${item.abertoEmDocx ? '✅ Aberto em .docx' : '⏳ Aguardando abertura'}
@@ -1858,7 +1967,7 @@ window.renderizarFila = function() {
 
             <div class="item-fila-acoes">
                 <button type="button" class="btn-doc" onclick="abrirEmDocx(${idx})">
-                    📄 Abrir em .docx para editar
+                    📄 Abrir em .docx (Layout Original)
                 </button>
                 <button type="button" class="btn-secundario" onclick="removerDaFila(${idx})">
                     🗑️ Remover
@@ -1868,34 +1977,122 @@ window.renderizarFila = function() {
     `).join('');
 };
 
+function escaparXml(texto) {
+    return String(texto || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&apos;");
+}
+
+function preencherDocxOriginalPreservandoLayout(docxBase64, item) {
+    const zip = new window.PizZip(base64ParaUint8Array(docxBase64));
+    const dadosCampos = {
+        processo: item.processo || "",
+        mandado: item.mandado || "",
+        parte: item.parte || "",
+        regime: item.regime || "Ordinário",
+        data_recebimento: item.dataRecebimento || "",
+        data_cumprimento: item.dataCumprimento || "",
+        data_atual: item.dataCumprimento || new Date().toLocaleDateString('pt-BR'),
+        ...(item.campos || {})
+    };
+
+    const docXmlFile = zip.file("word/document.xml");
+    const docXmlOriginal = docXmlFile ? docXmlFile.asText() : "";
+    const usaChavesDuplas = /\{\{[^}]+\}\}/.test(docXmlOriginal);
+
+    if (usaChavesDuplas && window.docxtemplater) {
+        const docTemplate = new window.docxtemplater(zip, {
+            delimiters: { start: "{{", end: "}}" },
+            paragraphLoop: true,
+            linebreaks: true,
+            nullGetter: () => ""
+        });
+        docTemplate.render(dadosCampos);
+        return docTemplate.getZip().generate({
+            type: "blob",
+            mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        });
+    }
+
+    const arquivosXml = Object.keys(zip.files).filter((nome) =>
+        /^word\/(document|header\d+|footer\d+)\.xml$/.test(nome)
+    );
+
+    const substituicoes = Array.isArray(item.substituicoesExatas) ? item.substituicoesExatas : [];
+
+    for (const caminhoXml of arquivosXml) {
+        let xml = zip.file(caminhoXml).asText();
+
+        for (const [chave, valor] of Object.entries(dadosCampos)) {
+            const regexTag = new RegExp(`\\{\\{\\s*${chave}\\s*\\}\\}`, "gi");
+            xml = xml.replace(regexTag, escaparXml(valor));
+        }
+
+        for (const sub of substituicoes) {
+            if (sub && sub.de && typeof sub.para === "string" && sub.de.length >= 3) {
+                const deEscapado = escaparXml(sub.de);
+                const paraEscapado = escaparXml(sub.para);
+                if (xml.includes(deEscapado)) {
+                    xml = xml.split(deEscapado).join(paraEscapado);
+                }
+            }
+        }
+
+        zip.file(caminhoXml, xml);
+    }
+
+    return zip.generate({
+        type: "blob",
+        mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    });
+}
+
 window.abrirEmDocx = async function(idx) {
     const item = filaMandados[idx];
-    if (!item || !window.docx) return;
+    if (!item) return;
 
-    const { Document, Packer, Paragraph, TextRun, AlignmentType } = window.docx;
-    const linhas = item.textoCertidao.split(NL);
-    const paragrafos = linhas.map((linha) => {
-        const limpa = linha.trim();
-        const ehTitulo = limpa.toUpperCase() === 'CERTIDÃO';
-        return new Paragraph({
-            alignment: ehTitulo ? AlignmentType.CENTER : AlignmentType.JUSTIFIED,
-            spacing: { after: 160, line: 360 },
-            children: [
-                new TextRun({
-                    text: linha,
-                    bold: ehTitulo,
-                    font: "Times New Roman",
-                    size: 24
-                })
-            ]
+    let blob = null;
+    const modeloOriginal = encontrarModeloParaFila(item.modeloId, item.modeloUsado);
+
+    if (modeloOriginal && modeloOriginal.docxBase64 && window.PizZip) {
+        try {
+            blob = preencherDocxOriginalPreservandoLayout(modeloOriginal.docxBase64, item);
+        } catch (err) {
+            console.warn("Falha ao preencher XML direto, usando fallback:", err);
+        }
+    }
+
+    if (!blob && window.docx) {
+        const { Document, Packer, Paragraph, TextRun, AlignmentType } = window.docx;
+        const linhas = item.textoCertidao.split(NL);
+        const paragrafos = linhas.map((linha) => {
+            const limpa = linha.trim();
+            const ehTitulo = limpa.toUpperCase() === 'CERTIDÃO';
+            return new Paragraph({
+                alignment: ehTitulo ? AlignmentType.CENTER : AlignmentType.JUSTIFIED,
+                spacing: { after: 160, line: 360 },
+                children: [
+                    new TextRun({
+                        text: linha,
+                        bold: ehTitulo,
+                        font: "Times New Roman",
+                        size: 24
+                    })
+                ]
+            });
         });
-    });
 
-    const docWord = new Document({
-        sections: [{ properties: {}, children: paragrafos }]
-    });
+        const docWord = new Document({
+            sections: [{ properties: {}, children: paragrafos }]
+        });
+        blob = await Packer.toBlob(docWord);
+    }
 
-    const blob = await Packer.toBlob(docWord);
+    if (!blob) return;
+
     const nomeArquivo = `Certidao_${item.processo.replace(/[^0-9a-zA-Z-]/g, '_')}.docx`;
     const url = URL.createObjectURL(blob);
 

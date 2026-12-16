@@ -305,6 +305,51 @@
         text-align: left;
     }
 
+    .lote-bulk-bar {
+        margin-top: 10px;
+        padding: 10px 12px;
+        background: #ffffff;
+        border: 1px solid var(--border-color);
+        border-radius: 10px;
+    }
+
+    .lote-bulk-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr auto;
+        gap: 8px;
+        align-items: end;
+        margin-top: 6px;
+    }
+
+    .item-meta-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 6px;
+    }
+
+    .mini-campo-wrap {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    .mini-campo-wrap span {
+        font-size: 0.68rem;
+        font-weight: 600;
+        color: #666;
+    }
+
+    .input-data-mini {
+        width: 100%;
+        padding: 5px 7px;
+        border-radius: 8px;
+        border: 1px solid var(--border-color);
+        background: #fff;
+        font-size: 0.75rem;
+        font-family: inherit;
+        color: var(--text-main);
+    }
+
     .lote-lista {
         margin-top: 10px;
         display: flex;
@@ -589,10 +634,12 @@
         padding-top: 16px;
     }
 
-    @media (max-width: 540px) {
+    @media (max-width: 560px) {
         .container { padding: 22px 16px; }
         h1 { font-size: 1.4rem; }
         .captura-grid { grid-template-columns: 1fr; }
+        .lote-bulk-grid { grid-template-columns: 1fr 1fr; }
+        .item-meta-grid { grid-template-columns: 1fr; }
     }
 </style>
 </head>
@@ -618,7 +665,7 @@
 
     <h1>🌸 Central de Certidões – TJPE</h1>
     <div class="subtitulo">
-        Acesso privativo · PDF, foto ou pasta de mandados + modelo e áudio por certidão para .docx
+        Acesso privativo · PDF, foto ou pasta de mandados + modelo, regime, datas e áudio para .docx
     </div>
 
     <div id="telaLogin" class="auth-card">
@@ -649,7 +696,7 @@
 
         <div id="aba-capturar">
             <div class="info-card">
-                <strong>✨ Sem digitar nada:</strong> selecione um ou vários <strong>PDFs/fotos</strong> (ou uma pasta inteira), escolha o <strong>modelo específico</strong> de cada mandado (positiva/negativa) e grave ou anexe o áudio de cada certidão.
+                <strong>✨ Sem digitar nada:</strong> selecione um ou vários <strong>PDFs/fotos</strong> (ou uma pasta inteira), defina o <strong>regime (Ordinário/Plantão)</strong>, as <strong>datas de recebimento e cumprimento</strong> em lote ou um por um, escolha o modelo e grave/anexe o áudio.
             </div>
 
             <div class="captura-grid">
@@ -697,9 +744,36 @@
                         Limpar lista
                     </button>
                 </div>
-                <div style="font-size: 0.78rem; color: #666; margin-top: 4px;">
-                    Em cada mandado, escolha o <strong>modelo exato</strong> (filtrando por Positiva/Negativa ou deixando em Automático) e grave/anexe o áudio correspondente.
+
+                <div class="lote-bulk-bar">
+                    <div style="font-size: 0.76rem; font-weight: 700; color: var(--text-label);">
+                        ⚡ Aplicar em lote para todos os mandados abaixo (ou ajuste um por um em cada card):
+                    </div>
+                    <div class="lote-bulk-grid">
+                        <div class="mini-campo-wrap">
+                            <span>Regime:</span>
+                            <select id="loteRegime" class="select-controle" style="width: 100%;" onchange="aplicarMetadadosEmLote()">
+                                <option value="Ordinário">Ordinário</option>
+                                <option value="Plantão">Plantão</option>
+                            </select>
+                        </div>
+
+                        <div class="mini-campo-wrap">
+                            <span>Recebimento:</span>
+                            <input type="date" id="loteDataRecebimento" class="input-data-mini" onchange="aplicarMetadadosEmLote()">
+                        </div>
+
+                        <div class="mini-campo-wrap">
+                            <span>Cumprimento:</span>
+                            <input type="date" id="loteDataCumprimento" class="input-data-mini" onchange="aplicarMetadadosEmLote()">
+                        </div>
+
+                        <button type="button" class="btn-mini" style="height: 30px;" onclick="aplicarMetadadosEmLote()">
+                            Aplicar a todos
+                        </button>
+                    </div>
                 </div>
+
                 <div id="listaPastaMandados" class="lote-lista"></div>
             </div>
 
@@ -719,7 +793,7 @@
 
         <div id="aba-modelos" style="display: none;">
             <div class="info-card">
-                <strong>☁️ Seus Modelos na Nuvem (Firestore):</strong> suba uma <strong>pasta completa de .docx</strong>, importe um <strong>arquivo .docx</strong> avulso ou <strong>escreva/cole</strong> o texto abaixo (usando marcadores como <code>{{processo}}</code>, <code>{{mandado}}</code>, <code>{{parte}}</code>, <code>{{endereco}}</code>, <code>{{relato}}</code>, <code>{{data_atual}}</code>). Dica: inclua <em>Positiva</em> ou <em>Negativa</em> no nome do modelo para facilitar a escolha.
+                <strong>☁️ Seus Modelos na Nuvem (Firestore):</strong> suba uma <strong>pasta completa de .docx</strong>, importe um <strong>arquivo .docx</strong> avulso ou <strong>escreva/cole</strong> o texto abaixo (marcadores aceitos: <code>{{processo}}</code>, <code>{{mandado}}</code>, <code>{{parte}}</code>, <code>{{endereco}}</code>, <code>{{relato}}</code>, <code>{{regime}}</code>, <code>{{data_recebimento}}</code>, <code>{{data_cumprimento}}</code>, <code>{{data_atual}}</code>).
             </div>
 
             <div style="text-align: left; background: var(--bg-box); padding: 16px; border-radius: 14px; border: 1px solid var(--border-color);">
@@ -749,7 +823,7 @@
                 <input type="text" id="novoModeloTitulo" placeholder="Ex: Certidão Positiva – Citação e Intimação">
 
                 <label class="campo-label">Texto-base da Certidão (escrito ou importado do .docx):</label>
-                <textarea id="novoModeloTexto" placeholder="CERTIDÃO&#10;&#10;Certifico e dou fé que, em cumprimento ao mandado nº {{mandado}}, extraído dos autos do processo nº {{processo}}, dirigi-me ao endereço indicado e {{relato}}.&#10;&#10;O referido é verdade e dou fé.&#10;Paulista/PE, {{data_atual}}."></textarea>
+                <textarea id="novoModeloTexto" placeholder="CERTIDÃO&#10;&#10;Certifico e dou fé que, em cumprimento ao mandado nº {{mandado}}, extraído dos autos do processo nº {{processo}}, recebido em {{data_recebimento}} (regime {{regime}}), dirigi-me ao endereço indicado e {{relato}}.&#10;&#10;O referido é verdade e dou fé.&#10;Paulista/PE, {{data_cumprimento}}."></textarea>
 
                 <button type="button" class="btn-principal" style="margin-top: 12px;" onclick="salvarModeloFirestore()">
                     💾 Salvar Modelo no Firestore
@@ -840,6 +914,59 @@ const DEFAULT_FIREBASE_CONFIG = {
     messagingSenderId: "303300890029",
     appId: "1:303300890029:web:2b3b4b129bd0bbab4f6524",
     measurementId: "G-T1C5HT2Y41"
+};
+
+function obterDataHojeISO() {
+    const d = new Date();
+    const ano = d.getFullYear();
+    const mes = String(d.getMonth() + 1).padStart(2, '0');
+    const dia = String(d.getDate()).padStart(2, '0');
+    return `${ano}-${mes}-${dia}`;
+}
+
+function formatarDataISOParaBR(dataISO) {
+    if (!dataISO || !/^\d{4}-\d{2}-\d{2}$/.test(dataISO)) return "";
+    const [ano, mes, dia] = dataISO.split('-');
+    return `${dia}/${mes}/${ano}`;
+}
+
+function obterMetadadosPadraoLote() {
+    const regEl = document.getElementById('loteRegime');
+    const recEl = document.getElementById('loteDataRecebimento');
+    const cumEl = document.getElementById('loteDataCumprimento');
+    return {
+        regime: regEl ? regEl.value : "Ordinário",
+        dataRecebimento: recEl ? recEl.value : "",
+        dataCumprimento: cumEl && cumEl.value ? cumEl.value : obterDataHojeISO()
+    };
+}
+
+window.aplicarMetadadosEmLote = function() {
+    const { regime, dataRecebimento, dataCumprimento } = obterMetadadosPadraoLote();
+    pastaMandadosItens.forEach((item) => {
+        item.regime = regime;
+        item.dataRecebimento = dataRecebimento;
+        item.dataCumprimento = dataCumprimento;
+    });
+    renderizarPastaMandados();
+};
+
+window.alterarRegimeItem = function(idx, regime) {
+    if (pastaMandadosItens[idx]) {
+        pastaMandadosItens[idx].regime = regime;
+    }
+};
+
+window.alterarDataRecebimentoItem = function(idx, dataISO) {
+    if (pastaMandadosItens[idx]) {
+        pastaMandadosItens[idx].dataRecebimento = dataISO;
+    }
+};
+
+window.alterarDataCumprimentoItem = function(idx, dataISO) {
+    if (pastaMandadosItens[idx]) {
+        pastaMandadosItens[idx].dataCumprimento = dataISO;
+    }
 };
 
 window.mudarTema = function(classeTema, salvar = true) {
@@ -1106,6 +1233,8 @@ window.aoSelecionarMandados = async function(event) {
     event.target.value = '';
     if (!files.length) return;
 
+    const padraoLote = obterMetadadosPadraoLote();
+
     try {
         for (const file of files) {
             const ehPdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
@@ -1118,6 +1247,9 @@ window.aoSelecionarMandados = async function(event) {
                 mimeType,
                 filtroTipo: "todos",
                 modeloId: "auto",
+                regime: padraoLote.regime,
+                dataRecebimento: padraoLote.dataRecebimento,
+                dataCumprimento: padraoLote.dataCumprimento,
                 audioBase64: null,
                 audioMimeType: null,
                 audioUrl: null,
@@ -1153,6 +1285,8 @@ window.aoSelecionarPastaMandados = async function(event) {
         return;
     }
 
+    const padraoLote = obterMetadadosPadraoLote();
+
     for (const df of docFiles) {
         const ehPdf = df.type === 'application/pdf' || df.name.toLowerCase().endsWith('.pdf');
         const mimeType = ehPdf ? 'application/pdf' : (df.type || 'image/jpeg');
@@ -1179,6 +1313,9 @@ window.aoSelecionarPastaMandados = async function(event) {
             mimeType,
             filtroTipo: "todos",
             modeloId: "auto",
+            regime: padraoLote.regime,
+            dataRecebimento: padraoLote.dataRecebimento,
+            dataCumprimento: padraoLote.dataCumprimento,
             audioBase64: itemAudioBase64,
             audioMimeType: itemAudioMime,
             audioUrl: itemAudioUrl,
@@ -1326,6 +1463,26 @@ function renderizarPastaMandados() {
                 <button type="button" class="btn-secundario" style="padding:5px 9px; font-size:0.75rem;" onclick="removerItemPastaMandados(${idx})">✕</button>
             </div>
 
+            <div class="item-meta-grid">
+                <div class="mini-campo-wrap">
+                    <span>Regime:</span>
+                    <select class="select-controle" style="width: 100%;" onchange="alterarRegimeItem(${idx}, this.value)">
+                        <option value="Ordinário" ${(item.regime || 'Ordinário') === 'Ordinário' ? 'selected' : ''}>Ordinário</option>
+                        <option value="Plantão" ${item.regime === 'Plantão' ? 'selected' : ''}>Plantão</option>
+                    </select>
+                </div>
+
+                <div class="mini-campo-wrap">
+                    <span>Data Recebimento:</span>
+                    <input type="date" class="input-data-mini" value="${item.dataRecebimento || ''}" onchange="alterarDataRecebimentoItem(${idx}, this.value)">
+                </div>
+
+                <div class="mini-campo-wrap">
+                    <span>Data Cumprimento:</span>
+                    <input type="date" class="input-data-mini" value="${item.dataCumprimento || ''}" onchange="alterarDataCumprimentoItem(${idx}, this.value)">
+                </div>
+            </div>
+
             <div class="lote-item-controles">
                 <select class="select-controle" title="Filtrar modelos por tipo" onchange="alterarFiltroModeloItem(${idx}, this.value)">
                     <option value="todos" ${item.filtroTipo === 'todos' ? 'selected' : ''}>Todos os modelos</option>
@@ -1431,11 +1588,31 @@ window.aoSelecionarAudioArquivo = function(event) {
     }).catch((err) => exibirAlerta(err.message, true));
 };
 
-async function gerarCertidaoComGemini({ apiKey, docBase64, docMime, audBase64, audMime, listaModelosTexto, instrucaoModeloEspecifico, hojeBR }) {
+async function gerarCertidaoComGemini({
+    apiKey,
+    docBase64,
+    docMime,
+    audBase64,
+    audMime,
+    listaModelosTexto,
+    instrucaoModeloEspecifico,
+    regime,
+    dataRecebimentoBR,
+    dataCumprimentoBR,
+    hojeBR
+}) {
+    const dataFinalCertidao = dataCumprimentoBR || hojeBR;
+    const instrucaoDatasRegime = `DADOS DE CUMPRIMENTO INFORMADOS PELA OFICIALA:
+- Regime de cumprimento: ${regime || "Ordinário"}
+- Data de recebimento do mandado: ${dataRecebimentoBR || "extrair do mandado se constar"}
+- Data de cumprimento da diligência: ${dataFinalCertidao}
+Considere obrigatoriamente esse regime e essas datas ao redigir a certidão, substituindo {{regime}} por "${regime || "Ordinário"}", {{data_recebimento}} por "${dataRecebimentoBR || "data constante nos autos"}", {{data_cumprimento}} por "${dataFinalCertidao}" e {{data_atual}} por "${dataFinalCertidao}".`;
+
     const prompt = `Você é assistente de Oficiala de Justiça do TJPE.
 Analise o DOCUMENTO DO MANDADO (PDF ou imagem) e o ÁUDIO relatando o cumprimento da diligência.
 ${instrucaoModeloEspecifico}
-Extraia os dados essenciais do mandado (número do processo, número/ID do mandado, nome da parte destinatária, endereço e finalidade), redija o relato técnico com base no áudio e preencha os campos mantendo exatamente a estrutura e formatação do modelo escolhido. Substitua {{data_atual}} por "${hojeBR}".
+${instrucaoDatasRegime}
+Extraia os dados essenciais do mandado (número do processo, número/ID do mandado, nome da parte destinatária, endereço e finalidade), redija o relato técnico com base no áudio e preencha os campos mantendo exatamente a estrutura e formatação do modelo escolhido.
 Retorne APENAS um JSON válido:
 {
   "processo": "número ou Não identificado",
@@ -1452,23 +1629,45 @@ ${listaModelosTexto}`;
     if (docBase64) parts.push({ inline_data: { mime_type: docMime, data: docBase64 } });
     if (audBase64) parts.push({ inline_data: { mime_type: audMime, data: audBase64 } });
 
-    const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-            contents: [{ parts }],
-            generationConfig: { responseMimeType: "application/json" }
-        })
-    });
+    const modelosTentativa = [
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash",
+        "gemini-3.1-flash-lite-preview"
+    ];
 
-    const data = await resp.json();
-    if (!resp.ok) throw new Error(data.error?.message || "Falha na API Gemini");
-    return JSON.parse(data.candidates[0].content.parts[0].text);
+    let ultimoErro = "Falha na API Gemini";
+
+    for (let tentativa = 0; tentativa < modelosTentativa.length; tentativa += 1) {
+        const modelo = modelosTentativa[tentativa];
+        const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                contents: [{ parts }],
+                generationConfig: { responseMimeType: "application/json" }
+            })
+        });
+
+        const data = await resp.json();
+        if (resp.ok) {
+            return JSON.parse(data.candidates[0].content.parts[0].text);
+        }
+
+        ultimoErro = data.error?.message || `Erro HTTP ${resp.status}`;
+        const ehSobrecarga = resp.status === 503 || resp.status === 429 || /high demand|overloaded|try again/i.test(ultimoErro);
+        if (!ehSobrecarga) {
+            throw new Error(ultimoErro);
+        }
+
+        await new Promise((r) => setTimeout(r, 1500 * (tentativa + 1)));
+    }
+
+    throw new Error("Servidores da IA temporariamente congestionados. Aguarde alguns segundos e clique em Processar novamente.");
 }
 
 function resolverInstrucaoEModelosParaItem(item) {
     const separadorModelos = NL + NL + "---" + NL + NL;
-    const modeloPadrao = `MODELO PADRÃO:${NL}CERTIDÃO${NL}${NL}Certifico e dou fé que, em cumprimento ao mandado nº {{mandado}}, extraído dos autos do processo nº {{processo}}, referente à parte {{parte}}, no endereço {{endereco}}, {{relato}}.${NL}${NL}O referido é verdade e dou fé.${NL}Paulista/PE, {{data_atual}}.`;
+    const modeloPadrao = `MODELO PADRÃO:${NL}CERTIDÃO${NL}${NL}Certifico e dou fé que, em cumprimento ao mandado nº {{mandado}}, extraído dos autos do processo nº {{processo}}, recebido em {{data_recebimento}} (regime {{regime}}), referente à parte {{parte}}, no endereço {{endereco}}, {{relato}}.${NL}${NL}O referido é verdade e dou fé.${NL}Paulista/PE, {{data_cumprimento}}.`;
 
     if (item && item.modeloId && item.modeloId !== "auto") {
         const escolhido = modelosEmCache.find((m) => m.id === item.modeloId);
@@ -1521,6 +1720,9 @@ window.processarEAdicionarNaFila = async function() {
                 const itemPasta = pastaMandadosItens[i];
                 btn.innerText = `⏳ Processando mandado ${i + 1} de ${pastaMandadosItens.length} (${itemPasta.nomeArquivo})...`;
 
+                const dataRecebimentoBR = formatarDataISOParaBR(itemPasta.dataRecebimento);
+                const dataCumprimentoBR = formatarDataISOParaBR(itemPasta.dataCumprimento) || hojeBR;
+
                 const { listaModelosTexto, instrucaoModeloEspecifico } = resolverInstrucaoEModelosParaItem(itemPasta);
                 const resultado = await gerarCertidaoComGemini({
                     apiKey,
@@ -1530,6 +1732,9 @@ window.processarEAdicionarNaFila = async function() {
                     audMime: itemPasta.audioMimeType || audioMimeType,
                     listaModelosTexto,
                     instrucaoModeloEspecifico,
+                    regime: itemPasta.regime || "Ordinário",
+                    dataRecebimentoBR,
+                    dataCumprimentoBR,
                     hojeBR
                 });
 
@@ -1538,6 +1743,9 @@ window.processarEAdicionarNaFila = async function() {
                     processo: resultado.processo || itemPasta.nomeArquivo,
                     mandado: resultado.mandado || "-",
                     parte: resultado.parte || "Parte não identificada",
+                    regime: itemPasta.regime || "Ordinário",
+                    dataRecebimento: dataRecebimentoBR,
+                    dataCumprimento: dataCumprimentoBR,
                     modeloUsado: resultado.modelo_usado || "Certidão",
                     textoCertidao: resultado.texto_certidao || "",
                     abertoEmDocx: false
@@ -1554,6 +1762,10 @@ window.processarEAdicionarNaFila = async function() {
 
         btn.innerText = "⏳ Ouvindo áudio e montando certidão...";
         const { listaModelosTexto, instrucaoModeloEspecifico } = resolverInstrucaoEModelosParaItem(null);
+        const padraoLote = obterMetadadosPadraoLote();
+        const dataRecebimentoBR = formatarDataISOParaBR(padraoLote.dataRecebimento);
+        const dataCumprimentoBR = formatarDataISOParaBR(padraoLote.dataCumprimento) || hojeBR;
+
         const resultado = await gerarCertidaoComGemini({
             apiKey,
             docBase64: null,
@@ -1562,6 +1774,9 @@ window.processarEAdicionarNaFila = async function() {
             audMime: audioMimeType,
             listaModelosTexto,
             instrucaoModeloEspecifico,
+            regime: padraoLote.regime,
+            dataRecebimentoBR,
+            dataCumprimentoBR,
             hojeBR
         });
 
@@ -1570,6 +1785,9 @@ window.processarEAdicionarNaFila = async function() {
             processo: resultado.processo || "Processo não identificado",
             mandado: resultado.mandado || "-",
             parte: resultado.parte || "Parte não identificada",
+            regime: padraoLote.regime,
+            dataRecebimento: dataRecebimentoBR,
+            dataCumprimento: dataCumprimentoBR,
             modeloUsado: resultado.modelo_usado || "Certidão",
             textoCertidao: resultado.texto_certidao || "",
             abertoEmDocx: false
@@ -1626,6 +1844,11 @@ window.renderizarFila = function() {
                 <div>
                     <strong style="color: var(--color-primary); font-size: 0.96rem;">Processo: ${item.processo}</strong><br>
                     <span style="font-size: 0.83rem; color: #555;">Mandado: <strong>${item.mandado}</strong> · Parte: ${item.parte}</span><br>
+                    <span style="font-size: 0.76rem; color: #666;">
+                        Regime: <strong>${item.regime || 'Ordinário'}</strong>
+                        ${item.dataRecebimento ? ` · Receb.: ${item.dataRecebimento}` : ''}
+                        ${item.dataCumprimento ? ` · Cumpr.: ${item.dataCumprimento}` : ''}
+                    </span><br>
                     <span style="font-size: 0.76rem; color: #777;">Modelo: ${item.modeloUsado}</span>
                 </div>
                 <span class="badge-status ${item.abertoEmDocx ? 'pronto' : ''}">
@@ -1734,6 +1957,8 @@ function exibirAlerta(msg, erro) {
 window.addEventListener('DOMContentLoaded', () => {
     const temaSalvo = localStorage.getItem('tjpe_tema') || '';
     mudarTema(temaSalvo, false);
+    const cumEl = document.getElementById('loteDataCumprimento');
+    if (cumEl && !cumEl.value) cumEl.value = obterDataHojeISO();
     inicializarFirebase();
 
     if ('serviceWorker' in navigator) {

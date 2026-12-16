@@ -13,6 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="Certidões TJPE">
 
 <script src="https://unpkg.com/docx@8.5.0/build/index.umd.js"></script>
+<script src="https://unpkg.com/mammoth@1.8.0/mammoth.browser.min.js"></script>
 
 <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Satisfy&display=swap');
@@ -282,6 +283,28 @@
         object-fit: cover;
     }
 
+    .badge-pdf-doc {
+        display: inline-block;
+        margin-top: 6px;
+        padding: 6px 10px;
+        border-radius: 8px;
+        background: #ffffff;
+        border: 1px solid #b7dfc0;
+        color: #1b5e20;
+        font-size: 0.78rem;
+        font-weight: 600;
+        word-break: break-word;
+    }
+
+    .acoes-secundarias-captura {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 10px;
+    }
+
     audio {
         width: 100%;
         height: 36px;
@@ -395,6 +418,22 @@
         background: var(--bg-box);
     }
 
+    .upload-docx-box {
+        background: #ffffff;
+        border: 2px dashed var(--color-secondary);
+        border-radius: 12px;
+        padding: 14px;
+        text-align: center;
+        cursor: pointer;
+        margin-bottom: 12px;
+        transition: all 0.2s ease;
+    }
+
+    .upload-docx-box:hover {
+        border-color: var(--color-primary);
+        background: #fffafb;
+    }
+
     label.campo-label {
         display: block;
         margin-top: 12px;
@@ -417,7 +456,7 @@
     }
 
     textarea {
-        min-height: 140px;
+        min-height: 150px;
         resize: vertical;
         line-height: 1.5;
     }
@@ -506,7 +545,7 @@
 
     <h1>🌸 Central de Certidões – TJPE</h1>
     <div class="subtitulo">
-        Acesso privativo · Foto do mandado + áudio direto para .docx
+        Acesso privativo · PDF ou foto do mandado + áudio direto para .docx
     </div>
 
     <div id="telaLogin" class="auth-card">
@@ -530,23 +569,24 @@
 
     <div id="areaAutenticada" style="display: none;">
         <div class="tabs-nav" role="tablist">
-            <button type="button" id="tabCapturar" class="btn-tab ativo" onclick="mudarAba('capturar')">📸 Novo Mandado</button>
+            <button type="button" id="tabCapturar" class="btn-tab ativo" onclick="mudarAba('capturar')">📄 Novo Mandado</button>
             <button type="button" id="tabFila" class="btn-tab" onclick="mudarAba('fila')">🗂️ Fila (.docx) <span id="contadorFila">(0)</span></button>
             <button type="button" id="tabModelos" class="btn-tab" onclick="mudarAba('modelos')">☁️ Modelos Firestore</button>
         </div>
 
         <div id="aba-capturar">
             <div class="info-card">
-                <strong>✨ Sem digitar nada:</strong> tire uma foto (ou selecione a imagem) do mandado e grave um áudio rápido dizendo como foi o cumprimento. O app cruza a foto com seus modelos do <strong>Firestore</strong> e coloca na fila pronto para abrir em <strong>.docx</strong>.
+                <strong>✨ Sem digitar nada:</strong> envie o <strong>PDF</strong> ou tire uma <strong>foto</strong> do mandado e grave um áudio rápido dizendo como foi o cumprimento. O app cruza o documento com seus modelos do <strong>Firestore</strong> e coloca na fila pronto para abrir em <strong>.docx</strong>.
             </div>
 
             <div class="captura-grid">
-                <div id="boxFoto" class="card-captura" onclick="document.getElementById('inputFoto').click()">
-                    <div class="icone-grande">📷</div>
-                    <div class="titulo-captura">1. Foto do Mandado</div>
-                    <div class="desc-captura" id="statusFoto">Toque para tirar foto ou escolher imagem</div>
+                <div id="boxMandado" class="card-captura" onclick="document.getElementById('inputMandadoArquivo').click()">
+                    <div class="icone-grande" id="iconeMandado">📄</div>
+                    <div class="titulo-captura">1. Mandado (PDF ou Foto)</div>
+                    <div class="desc-captura" id="statusMandado">Toque para enviar PDF ou imagem</div>
                     <img id="previewFoto" class="preview-foto" style="display: none;" alt="Prévia do mandado">
-                    <input type="file" id="inputFoto" accept="image/*" capture="environment" style="display: none;" onchange="aoSelecionarFoto(event)">
+                    <div id="badgePdfMandado" class="badge-pdf-doc" style="display: none;"></div>
+                    <input type="file" id="inputMandadoArquivo" accept="application/pdf,image/*" style="display: none;" onchange="aoSelecionarMandado(event)">
                 </div>
 
                 <div id="boxAudio" class="card-captura" onclick="alternarGravacaoAudio()">
@@ -557,9 +597,14 @@
                 </div>
             </div>
 
-            <div style="margin-top: 10px; text-align: right;">
+            <div class="acoes-secundarias-captura">
+                <button type="button" class="btn-pill" onclick="document.getElementById('inputMandadoCamera').click()">
+                    📷 Abrir câmera direto
+                </button>
+                <input type="file" id="inputMandadoCamera" accept="image/*" capture="environment" style="display: none;" onchange="aoSelecionarMandado(event)">
+
                 <button type="button" class="btn-pill" onclick="document.getElementById('inputAudioArquivo').click()">
-                    📎 Ou anexar áudio pronto
+                    📎 Anexar áudio pronto
                 </button>
                 <input type="file" id="inputAudioArquivo" accept="audio/*" style="display: none;" onchange="aoSelecionarAudioArquivo(event)">
             </div>
@@ -580,14 +625,23 @@
 
         <div id="aba-modelos" style="display: none;">
             <div class="info-card">
-                <strong>☁️ Seus Modelos na Nuvem (Firestore):</strong> cole uma certidão pronta sua (com campos como <code>{{processo}}</code>, <code>{{mandado}}</code>, <code>{{parte}}</code>, <code>{{endereco}}</code>, <code>{{relato}}</code>, <code>{{data_atual}}</code>) para manter exatamente o seu formato.
+                <strong>☁️ Seus Modelos na Nuvem (Firestore):</strong> você pode <strong>subir um arquivo .docx</strong> pronto do seu computador/celular ou <strong>escrever/colar</strong> o texto abaixo (usando marcadores como <code>{{processo}}</code>, <code>{{mandado}}</code>, <code>{{parte}}</code>, <code>{{endereco}}</code>, <code>{{relato}}</code>, <code>{{data_atual}}</code>).
             </div>
 
             <div style="text-align: left; background: var(--bg-box); padding: 16px; border-radius: 14px; border: 1px solid var(--border-color);">
-                <label class="campo-label" style="margin-top: 0;">Nome do Modelo:</label>
+                <div class="upload-docx-box" onclick="document.getElementById('inputModeloDocx').click()">
+                    <div style="font-size: 1.5rem;">📥</div>
+                    <strong style="color: var(--text-label); font-size: 0.9rem;">Importar Modelo de um arquivo .docx</strong>
+                    <div id="statusImportacaoDocx" style="font-size: 0.78rem; color: #666; margin-top: 3px;">
+                        Toque aqui para selecionar um arquivo .docx e preencher automaticamente abaixo
+                    </div>
+                    <input type="file" id="inputModeloDocx" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" style="display: none;" onchange="aoImportarModeloDocx(event)">
+                </div>
+
+                <label class="campo-label" style="margin-top: 4px;">Nome do Modelo:</label>
                 <input type="text" id="novoModeloTitulo" placeholder="Ex: Certidão Positiva – Citação e Intimação">
 
-                <label class="campo-label">Texto-base da Certidão:</label>
+                <label class="campo-label">Texto-base da Certidão (escrito ou importado do .docx):</label>
                 <textarea id="novoModeloTexto" placeholder="CERTIDÃO&#10;&#10;Certifico e dou fé que, em cumprimento ao mandado nº {{mandado}}, extraído dos autos do processo nº {{processo}}, dirigi-me ao endereço indicado e {{relato}}.&#10;&#10;O referido é verdade e dou fé.&#10;Paulista/PE, {{data_atual}}."></textarea>
 
                 <button type="button" class="btn-principal" style="margin-top: 12px;" onclick="salvarModeloFirestore()">
@@ -625,7 +679,6 @@
     </div>
 </div>
 
-<!-- SDK Firebase Oficial do Projeto (oficiala-de-justica) -->
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
   import { getAnalytics } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-analytics.js";
@@ -655,8 +708,9 @@ let auth = null;
 let db = null;
 let usuarioAtual = null;
 
-let fotoBase64 = null;
-let fotoMimeType = "image/jpeg";
+let mandadoBase64 = null;
+let mandadoMimeType = "application/pdf";
+let mandadoNomeArquivo = "";
 let audioBase64 = null;
 let audioMimeType = "audio/webm";
 let mediaRecorder = null;
@@ -665,6 +719,8 @@ let gravando = false;
 
 let modelosEmCache = [];
 let filaMandados = [];
+
+const NL = String.fromCharCode(10);
 
 const DEFAULT_FIREBASE_CONFIG = {
     apiKey: "AIzaSyD_9eJracbOZNjB5SHKari4H01P1DlKQEk",
@@ -763,6 +819,39 @@ window.sairConta = async function() {
     if (auth) await signOut(auth);
 };
 
+window.aoImportarModeloDocx = async function(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    const statusEl = document.getElementById('statusImportacaoDocx');
+    statusEl.innerText = "⏳ Lendo arquivo .docx...";
+
+    try {
+        if (!window.mammoth) {
+            throw new Error("Biblioteca de leitura .docx ainda carregando. Tente novamente em instantes.");
+        }
+
+        const arrayBuffer = await file.arrayBuffer();
+        const result = await window.mammoth.extractRawText({ arrayBuffer });
+        const textoExtraido = (result.value || "").trim();
+
+        if (!textoExtraido) {
+            throw new Error("Não foi encontrado texto legível neste .docx.");
+        }
+
+        const tituloInput = document.getElementById('novoModeloTitulo');
+        if (!tituloInput.value.trim()) {
+            tituloInput.value = file.name.replace(/\.docx$/i, '').replace(/[_-]+/g, ' ').trim();
+        }
+        document.getElementById('novoModeloTexto').value = textoExtraido;
+        statusEl.innerHTML = `<span style="color:#137333; font-weight:600;">✅ "${file.name}" importado! Revise se desejar e clique em Salvar Modelo.</span>`;
+    } catch (err) {
+        statusEl.innerHTML = `<span style="color:#721c24;">❌ Erro ao ler .docx: ${err.message}</span>`;
+    } finally {
+        event.target.value = '';
+    }
+};
+
 window.carregarModelosFirestore = async function() {
     if (!usuarioAtual || !db) return;
     const listaEl = document.getElementById('listaModelos');
@@ -777,7 +866,7 @@ window.carregarModelosFirestore = async function() {
         });
 
         if (modelosEmCache.length === 0) {
-            listaEl.innerHTML = `<div class="info-card">Nenhum modelo salvo na sua conta ainda. Cadastre o primeiro acima.</div>`;
+            listaEl.innerHTML = `<div class="info-card">Nenhum modelo salvo na sua conta ainda. Cadastre o primeiro acima escrevendo ou subindo um .docx.</div>`;
             return;
         }
 
@@ -801,7 +890,7 @@ window.salvarModeloFirestore = async function() {
     const texto = document.getElementById('novoModeloTexto').value.trim();
 
     if (!titulo || !texto) {
-        alert("Preencha o nome e o texto do modelo.");
+        alert("Preencha o nome e o texto do modelo (ou importe um .docx).");
         return;
     }
 
@@ -814,6 +903,7 @@ window.salvarModeloFirestore = async function() {
 
     document.getElementById('novoModeloTitulo').value = '';
     document.getElementById('novoModeloTexto').value = '';
+    document.getElementById('statusImportacaoDocx').innerText = "Toque aqui para selecionar um arquivo .docx e preencher automaticamente abaixo";
     await carregarModelosFirestore();
 };
 
@@ -824,20 +914,36 @@ window.excluirModeloFirestore = async function(id) {
     await carregarModelosFirestore();
 };
 
-window.aoSelecionarFoto = function(event) {
+window.aoSelecionarMandado = function(event) {
     const file = event.target.files[0];
     if (!file) return;
-    fotoMimeType = file.type || "image/jpeg";
+
+    mandadoNomeArquivo = file.name;
+    const ehPdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
+    mandadoMimeType = ehPdf ? "application/pdf" : (file.type || "image/jpeg");
 
     const reader = new FileReader();
     reader.onload = function(e) {
         const dataUrl = e.target.result;
-        fotoBase64 = dataUrl.split(',')[1];
+        mandadoBase64 = dataUrl.split(',')[1];
+
         const img = document.getElementById('previewFoto');
-        img.src = dataUrl;
-        img.style.display = 'block';
-        document.getElementById('statusFoto').innerText = "✅ Foto carregada";
-        document.getElementById('boxFoto').classList.add('preenchido');
+        const badgePdf = document.getElementById('badgePdfMandado');
+
+        if (ehPdf) {
+            img.style.display = 'none';
+            badgePdf.style.display = 'inline-block';
+            badgePdf.innerText = `📑 PDF: ${file.name}`;
+            document.getElementById('iconeMandado').innerText = "📑";
+            document.getElementById('statusMandado').innerText = "✅ PDF do mandado carregado";
+        } else {
+            badgePdf.style.display = 'none';
+            img.src = dataUrl;
+            img.style.display = 'block';
+            document.getElementById('iconeMandado').innerText = "📷";
+            document.getElementById('statusMandado').innerText = "✅ Imagem do mandado carregada";
+        }
+        document.getElementById('boxMandado').classList.add('preenchido');
     };
     reader.readAsDataURL(file);
 };
@@ -914,31 +1020,25 @@ window.processarEAdicionarNaFila = async function() {
         abrirModalConfig();
         return;
     }
-    if (!fotoBase64 && !audioBase64) {
-        exibirAlerta("Envie a foto do mandado ou o áudio do cumprimento.", true);
+    if (!mandadoBase64 && !audioBase64) {
+        exibirAlerta("Envie o PDF ou foto do mandado, ou o áudio do cumprimento.", true);
         return;
     }
 
     const btn = document.getElementById('btnAdicionarFila');
     btn.disabled = true;
-    btn.innerText = "⏳ Lendo foto, ouvindo áudio e montando certidão...";
+    btn.innerText = "⏳ Lendo mandado, ouvindo áudio e montando certidão...";
 
     try {
+        const separadorModelos = NL + NL + "---" + NL + NL;
         const listaModelosTexto = modelosEmCache.length
-            ? modelosEmCache.map((m, i) => `MODELO ${i + 1} (${m.titulo}):
-${m.texto}`).join(String.fromCharCode(10, 10) + '---' + String.fromCharCode(10, 10))
-            : `MODELO PADRÃO:
-CERTIDÃO
-
-Certifico e dou fé que, em cumprimento ao mandado nº {{mandado}}, extraído dos autos do processo nº {{processo}}, referente à parte {{parte}}, no endereço {{endereco}}, {{relato}}.
-
-O referido é verdade e dou fé.
-Paulista/PE, {{data_atual}}.`;
+            ? modelosEmCache.map((m, i) => `MODELO ${i + 1} (${m.titulo}):${NL}${m.texto}`).join(separadorModelos)
+            : `MODELO PADRÃO:${NL}CERTIDÃO${NL}${NL}Certifico e dou fé que, em cumprimento ao mandado nº {{mandado}}, extraído dos autos do processo nº {{processo}}, referente à parte {{parte}}, no endereço {{endereco}}, {{relato}}.${NL}${NL}O referido é verdade e dou fé.${NL}Paulista/PE, {{data_atual}}.`;
 
         const hojeBR = new Date().toLocaleDateString('pt-BR');
         const prompt = `Você é assistente de Oficiala de Justiça do TJPE.
-Analise a IMAGEM do mandado judicial e o ÁUDIO relatando o cumprimento da diligência.
-Extraia os dados essenciais do mandado, redija o relato técnico com base no áudio, escolha o modelo mais adequado e preencha os campos mantendo a formatação. Substitua {{data_atual}} por "${hojeBR}".
+Analise o DOCUMENTO DO MANDADO (PDF ou imagem) e o ÁUDIO relatando o cumprimento da diligência.
+Extraia os dados essenciais do mandado (número do processo, número/ID do mandado, nome da parte destinatária, endereço e finalidade), redija o relato técnico com base no áudio, escolha o modelo mais adequado e preencha os campos mantendo exatamente a estrutura e formatação do modelo escolhido. Substitua {{data_atual}} por "${hojeBR}".
 Retorne APENAS um JSON válido:
 {
   "processo": "número ou Não identificado",
@@ -952,7 +1052,7 @@ MODELOS:
 ${listaModelosTexto}`;
 
         const parts = [{ text: prompt }];
-        if (fotoBase64) parts.push({ inline_data: { mime_type: fotoMimeType, data: fotoBase64 } });
+        if (mandadoBase64) parts.push({ inline_data: { mime_type: mandadoMimeType, data: mandadoBase64 } });
         if (audioBase64) parts.push({ inline_data: { mime_type: audioMimeType, data: audioBase64 } });
 
         const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
@@ -992,15 +1092,19 @@ ${listaModelosTexto}`;
 };
 
 function limparCapturaAtual() {
-    fotoBase64 = null;
+    mandadoBase64 = null;
+    mandadoNomeArquivo = "";
     audioBase64 = null;
-    document.getElementById('inputFoto').value = '';
+    document.getElementById('inputMandadoArquivo').value = '';
+    document.getElementById('inputMandadoCamera').value = '';
     document.getElementById('inputAudioArquivo').value = '';
     document.getElementById('previewFoto').style.display = 'none';
+    document.getElementById('badgePdfMandado').style.display = 'none';
     document.getElementById('playerAudio').style.display = 'none';
-    document.getElementById('boxFoto').classList.remove('preenchido');
+    document.getElementById('boxMandado').classList.remove('preenchido');
     document.getElementById('boxAudio').classList.remove('preenchido');
-    document.getElementById('statusFoto').innerText = "Toque para tirar foto ou escolher imagem";
+    document.getElementById('iconeMandado').innerText = "📄";
+    document.getElementById('statusMandado').innerText = "Toque para enviar PDF ou imagem";
     document.getElementById('tituloAudio').innerText = "2. Áudio do Cumprimento";
     document.getElementById('statusAudio').innerText = "Toque para gravar sua voz";
 }
@@ -1020,7 +1124,7 @@ window.renderizarFila = function() {
     atualizarContadorFila();
 
     if (filaMandados.length === 0) {
-        listaEl.innerHTML = `<div class="info-card">Nenhum mandado na fila. Capture uma foto e áudio na aba <strong>📸 Novo Mandado</strong>.</div>`;
+        listaEl.innerHTML = `<div class="info-card">Nenhum mandado na fila. Envie o PDF/foto e áudio na aba <strong>📄 Novo Mandado</strong>.</div>`;
         return;
     }
 
@@ -1054,7 +1158,7 @@ window.abrirEmDocx = async function(idx) {
     if (!item || !window.docx) return;
 
     const { Document, Packer, Paragraph, TextRun, AlignmentType } = window.docx;
-    const linhas = item.textoCertidao.split(String.fromCharCode(10));
+    const linhas = item.textoCertidao.split(NL);
     const paragrafos = linhas.map((linha) => {
         const limpa = linha.trim();
         const ehTitulo = limpa.toUpperCase() === 'CERTIDÃO';

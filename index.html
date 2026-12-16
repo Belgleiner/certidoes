@@ -305,6 +305,34 @@
         margin-top: 10px;
     }
 
+    .lote-pasta-box {
+        margin-top: 16px;
+        padding: 14px;
+        background: var(--bg-box);
+        border: 1px solid var(--border-color);
+        border-radius: 14px;
+        text-align: left;
+    }
+
+    .lote-lista {
+        margin-top: 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .lote-item {
+        background: #ffffff;
+        border: 1px solid var(--border-color);
+        border-radius: 10px;
+        padding: 10px 12px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        font-size: 0.82rem;
+    }
+
     audio {
         width: 100%;
         height: 36px;
@@ -545,7 +573,7 @@
 
     <h1>🌸 Central de Certidões – TJPE</h1>
     <div class="subtitulo">
-        Acesso privativo · PDF ou foto do mandado + áudio direto para .docx
+        Acesso privativo · PDF, foto ou pasta de mandados + áudio direto para .docx
     </div>
 
     <div id="telaLogin" class="auth-card">
@@ -576,7 +604,7 @@
 
         <div id="aba-capturar">
             <div class="info-card">
-                <strong>✨ Sem digitar nada:</strong> envie o <strong>PDF</strong> ou tire uma <strong>foto</strong> do mandado e grave um áudio rápido dizendo como foi o cumprimento. O app cruza o documento com seus modelos do <strong>Firestore</strong> e coloca na fila pronto para abrir em <strong>.docx</strong>.
+                <strong>✨ Sem digitar nada:</strong> envie um <strong>PDF</strong>, <strong>foto</strong> ou <strong>pasta completa</strong> de mandados e grave um áudio rápido. O app cruza cada mandado com seus modelos do <strong>Firestore</strong> e envia tudo para a fila em <strong>.docx</strong>.
             </div>
 
             <div class="captura-grid">
@@ -603,10 +631,30 @@
                 </button>
                 <input type="file" id="inputMandadoCamera" accept="image/*" capture="environment" style="display: none;" onchange="aoSelecionarMandado(event)">
 
+                <button type="button" class="btn-pill" onclick="document.getElementById('inputPastaMandados').click()">
+                    📁 Selecionar pasta de mandados
+                </button>
+                <input type="file" id="inputPastaMandados" webkitdirectory directory multiple accept="application/pdf,image/*" style="display: none;" onchange="aoSelecionarPastaMandados(event)">
+
                 <button type="button" class="btn-pill" onclick="document.getElementById('inputAudioArquivo').click()">
                     📎 Anexar áudio pronto
                 </button>
                 <input type="file" id="inputAudioArquivo" accept="audio/*" style="display: none;" onchange="aoSelecionarAudioArquivo(event)">
+            </div>
+
+            <div id="lotePastaContainer" class="lote-pasta-box" style="display: none;">
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
+                    <strong style="color: var(--text-label); font-size: 0.88rem;">
+                        📁 Pasta de Mandados (<span id="qtdPastaMandados">0</span>)
+                    </strong>
+                    <button type="button" class="btn-secundario" style="padding: 5px 10px; font-size: 0.75rem;" onclick="limparPastaMandados()">
+                        Limpar pasta
+                    </button>
+                </div>
+                <div style="font-size: 0.78rem; color: #666; margin-top: 4px;">
+                    Se houver áudio com o mesmo nome do arquivo do mandado na pasta, ele será pareado automaticamente; caso contrário, usa o áudio gravado/anexado acima.
+                </div>
+                <div id="listaPastaMandados" class="lote-lista"></div>
             </div>
 
             <div id="msgAlerta" class="msg-alerta"></div>
@@ -625,18 +673,31 @@
 
         <div id="aba-modelos" style="display: none;">
             <div class="info-card">
-                <strong>☁️ Seus Modelos na Nuvem (Firestore):</strong> você pode <strong>subir um arquivo .docx</strong> pronto do seu computador/celular ou <strong>escrever/colar</strong> o texto abaixo (usando marcadores como <code>{{processo}}</code>, <code>{{mandado}}</code>, <code>{{parte}}</code>, <code>{{endereco}}</code>, <code>{{relato}}</code>, <code>{{data_atual}}</code>).
+                <strong>☁️ Seus Modelos na Nuvem (Firestore):</strong> suba uma <strong>pasta completa de .docx</strong>, importe um <strong>arquivo .docx</strong> avulso ou <strong>escreva/cole</strong> o texto abaixo (usando marcadores como <code>{{processo}}</code>, <code>{{mandado}}</code>, <code>{{parte}}</code>, <code>{{endereco}}</code>, <code>{{relato}}</code>, <code>{{data_atual}}</code>).
             </div>
 
             <div style="text-align: left; background: var(--bg-box); padding: 16px; border-radius: 14px; border: 1px solid var(--border-color);">
-                <div class="upload-docx-box" onclick="document.getElementById('inputModeloDocx').click()">
-                    <div style="font-size: 1.5rem;">📥</div>
-                    <strong style="color: var(--text-label); font-size: 0.9rem;">Importar Modelo de um arquivo .docx</strong>
-                    <div id="statusImportacaoDocx" style="font-size: 0.78rem; color: #666; margin-top: 3px;">
-                        Toque aqui para selecionar um arquivo .docx e preencher automaticamente abaixo
+                <div class="captura-grid" style="margin-top: 0; margin-bottom: 12px;">
+                    <div class="upload-docx-box" style="margin-bottom: 0;" onclick="document.getElementById('inputModeloDocx').click()">
+                        <div style="font-size: 1.4rem;">📥</div>
+                        <strong style="color: var(--text-label); font-size: 0.86rem;">Importar 1 arquivo .docx</strong>
+                        <div style="font-size: 0.74rem; color: #666; margin-top: 2px;">
+                            Preenche o formulário abaixo para revisar
+                        </div>
+                        <input type="file" id="inputModeloDocx" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" style="display: none;" onchange="aoImportarModeloDocx(event)">
                     </div>
-                    <input type="file" id="inputModeloDocx" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" style="display: none;" onchange="aoImportarModeloDocx(event)">
+
+                    <div class="upload-docx-box" style="margin-bottom: 0;" onclick="document.getElementById('inputPastaModelosDocx').click()">
+                        <div style="font-size: 1.4rem;">📁</div>
+                        <strong style="color: var(--text-label); font-size: 0.86rem;">Subir pasta de .docx</strong>
+                        <div style="font-size: 0.74rem; color: #666; margin-top: 2px;">
+                            Importa todos os .docx da pasta direto para o Firestore
+                        </div>
+                        <input type="file" id="inputPastaModelosDocx" webkitdirectory directory multiple accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" style="display: none;" onchange="aoImportarPastaModelosDocx(event)">
+                    </div>
                 </div>
+
+                <div id="statusImportacaoDocx" style="font-size: 0.8rem; color: #666; margin-bottom: 8px;"></div>
 
                 <label class="campo-label" style="margin-top: 4px;">Nome do Modelo:</label>
                 <input type="text" id="novoModeloTitulo" placeholder="Ex: Certidão Positiva – Citação e Intimação">
@@ -711,6 +772,7 @@ let usuarioAtual = null;
 let mandadoBase64 = null;
 let mandadoMimeType = "application/pdf";
 let mandadoNomeArquivo = "";
+let pastaMandadosItens = [];
 let audioBase64 = null;
 let audioMimeType = "audio/webm";
 let mediaRecorder = null;
@@ -819,6 +881,19 @@ window.sairConta = async function() {
     if (auth) await signOut(auth);
 };
 
+async function extrairTextoDeDocxFile(file) {
+    if (!window.mammoth) {
+        throw new Error("Biblioteca de leitura .docx ainda carregando. Tente novamente em instantes.");
+    }
+    const arrayBuffer = await file.arrayBuffer();
+    const result = await window.mammoth.extractRawText({ arrayBuffer });
+    return (result.value || "").trim();
+}
+
+function formatarTituloArquivoDocx(nomeArquivo) {
+    return nomeArquivo.replace(/\.docx$/i, '').replace(/[_-]+/g, ' ').trim() || 'Modelo importado';
+}
+
 window.aoImportarModeloDocx = async function(event) {
     const file = event.target.files[0];
     if (!file) return;
@@ -827,21 +902,14 @@ window.aoImportarModeloDocx = async function(event) {
     statusEl.innerText = "⏳ Lendo arquivo .docx...";
 
     try {
-        if (!window.mammoth) {
-            throw new Error("Biblioteca de leitura .docx ainda carregando. Tente novamente em instantes.");
-        }
-
-        const arrayBuffer = await file.arrayBuffer();
-        const result = await window.mammoth.extractRawText({ arrayBuffer });
-        const textoExtraido = (result.value || "").trim();
-
+        const textoExtraido = await extrairTextoDeDocxFile(file);
         if (!textoExtraido) {
             throw new Error("Não foi encontrado texto legível neste .docx.");
         }
 
         const tituloInput = document.getElementById('novoModeloTitulo');
         if (!tituloInput.value.trim()) {
-            tituloInput.value = file.name.replace(/\.docx$/i, '').replace(/[_-]+/g, ' ').trim();
+            tituloInput.value = formatarTituloArquivoDocx(file.name);
         }
         document.getElementById('novoModeloTexto').value = textoExtraido;
         statusEl.innerHTML = `<span style="color:#137333; font-weight:600;">✅ "${file.name}" importado! Revise se desejar e clique em Salvar Modelo.</span>`;
@@ -850,6 +918,42 @@ window.aoImportarModeloDocx = async function(event) {
     } finally {
         event.target.value = '';
     }
+};
+
+window.aoImportarPastaModelosDocx = async function(event) {
+    const files = Array.from(event.target.files || []);
+    event.target.value = '';
+    if (!files.length || !usuarioAtual || !db) return;
+
+    const docxFiles = files.filter((f) => f.name.toLowerCase().endsWith('.docx') && !f.name.startsWith('~$'));
+    const statusEl = document.getElementById('statusImportacaoDocx');
+
+    if (!docxFiles.length) {
+        statusEl.innerHTML = `<span style="color:#721c24;">❌ Nenhum arquivo .docx encontrado na pasta selecionada.</span>`;
+        return;
+    }
+
+    statusEl.innerText = `⏳ Importando ${docxFiles.length} arquivo(s) .docx para o Firestore...`;
+    let importados = 0;
+
+    for (const file of docxFiles) {
+        try {
+            const textoExtraido = await extrairTextoDeDocxFile(file);
+            if (!textoExtraido) continue;
+            await addDoc(collection(db, "modelos_certidoes"), {
+                ownerUid: usuarioAtual.uid,
+                titulo: formatarTituloArquivoDocx(file.name),
+                texto: textoExtraido,
+                criadoEm: serverTimestamp()
+            });
+            importados += 1;
+        } catch (err) {
+            console.error("Falha ao importar modelo da pasta:", file.name, err);
+        }
+    }
+
+    statusEl.innerHTML = `<span style="color:#137333; font-weight:600;">✅ ${importados} de ${docxFiles.length} modelo(s) da pasta salvo(s) no Firestore!</span>`;
+    await carregarModelosFirestore();
 };
 
 window.carregarModelosFirestore = async function() {
@@ -866,7 +970,7 @@ window.carregarModelosFirestore = async function() {
         });
 
         if (modelosEmCache.length === 0) {
-            listaEl.innerHTML = `<div class="info-card">Nenhum modelo salvo na sua conta ainda. Cadastre o primeiro acima escrevendo ou subindo um .docx.</div>`;
+            listaEl.innerHTML = `<div class="info-card">Nenhum modelo salvo na sua conta ainda. Cadastre o primeiro acima escrevendo ou subindo um .docx ou pasta.</div>`;
             return;
         }
 
@@ -903,7 +1007,7 @@ window.salvarModeloFirestore = async function() {
 
     document.getElementById('novoModeloTitulo').value = '';
     document.getElementById('novoModeloTexto').value = '';
-    document.getElementById('statusImportacaoDocx').innerText = "Toque aqui para selecionar um arquivo .docx e preencher automaticamente abaixo";
+    document.getElementById('statusImportacaoDocx').innerText = '';
     await carregarModelosFirestore();
 };
 
@@ -914,6 +1018,18 @@ window.excluirModeloFirestore = async function(id) {
     await carregarModelosFirestore();
 };
 
+function lerArquivoComoBase64(file) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            const dataUrl = e.target.result;
+            resolve({ dataUrl, base64: dataUrl.split(',')[1] });
+        };
+        reader.onerror = () => reject(new Error("Falha ao ler arquivo " + file.name));
+        reader.readAsDataURL(file);
+    });
+}
+
 window.aoSelecionarMandado = function(event) {
     const file = event.target.files[0];
     if (!file) return;
@@ -922,11 +1038,8 @@ window.aoSelecionarMandado = function(event) {
     const ehPdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
     mandadoMimeType = ehPdf ? "application/pdf" : (file.type || "image/jpeg");
 
-    const reader = new FileReader();
-    reader.onload = function(e) {
-        const dataUrl = e.target.result;
-        mandadoBase64 = dataUrl.split(',')[1];
-
+    lerArquivoComoBase64(file).then(({ dataUrl, base64 }) => {
+        mandadoBase64 = base64;
         const img = document.getElementById('previewFoto');
         const badgePdf = document.getElementById('badgePdfMandado');
 
@@ -944,8 +1057,98 @@ window.aoSelecionarMandado = function(event) {
             document.getElementById('statusMandado').innerText = "✅ Imagem do mandado carregada";
         }
         document.getElementById('boxMandado').classList.add('preenchido');
-    };
-    reader.readAsDataURL(file);
+    }).catch((err) => exibirAlerta(err.message, true));
+};
+
+window.aoSelecionarPastaMandados = async function(event) {
+    const files = Array.from(event.target.files || []);
+    event.target.value = '';
+    if (!files.length) return;
+
+    const docFiles = files.filter((f) => {
+        const lower = f.name.toLowerCase();
+        return f.type === 'application/pdf' || lower.endsWith('.pdf') || f.type.startsWith('image/') || /\.(jpg|jpeg|png|webp)$/i.test(lower);
+    });
+
+    const audioFiles = files.filter((f) => f.type.startsWith('audio/') || /\.(mp3|wav|ogg|m4a|webm)$/i.test(f.name.toLowerCase()));
+    const audioPorBase = new Map();
+    for (const af of audioFiles) {
+        const base = af.name.replace(/\.[^.]+$/, '').toLowerCase();
+        audioPorBase.set(base, af);
+    }
+
+    if (!docFiles.length) {
+        exibirAlerta("Nenhum mandado em PDF ou imagem foi encontrado na pasta escolhida.", true);
+        return;
+    }
+
+    pastaMandadosItens = [];
+    for (const df of docFiles) {
+        const ehPdf = df.type === 'application/pdf' || df.name.toLowerCase().endsWith('.pdf');
+        const mimeType = ehPdf ? 'application/pdf' : (df.type || 'image/jpeg');
+        const { base64 } = await lerArquivoComoBase64(df);
+
+        const baseNome = df.name.replace(/\.[^.]+$/, '').toLowerCase();
+        const audioCorrespondente = audioPorBase.get(baseNome);
+        let itemAudioBase64 = null;
+        let itemAudioMime = null;
+        let nomeAudio = null;
+
+        if (audioCorrespondente) {
+            const lidoAudio = await lerArquivoComoBase64(audioCorrespondente);
+            itemAudioBase64 = lidoAudio.base64;
+            itemAudioMime = audioCorrespondente.type || 'audio/mp3';
+            nomeAudio = audioCorrespondente.name;
+        }
+
+        pastaMandadosItens.push({
+            nomeArquivo: df.name,
+            base64,
+            mimeType,
+            audioBase64: itemAudioBase64,
+            audioMimeType: itemAudioMime,
+            nomeAudio
+        });
+    }
+
+    renderizarPastaMandados();
+    exibirAlerta(`✅ ${pastaMandadosItens.length} mandado(s) carregado(s) da pasta.`, false);
+};
+
+function renderizarPastaMandados() {
+    const container = document.getElementById('lotePastaContainer');
+    const lista = document.getElementById('listaPastaMandados');
+    const qtd = document.getElementById('qtdPastaMandados');
+
+    qtd.innerText = String(pastaMandadosItens.length);
+    if (!pastaMandadosItens.length) {
+        container.style.display = 'none';
+        lista.innerHTML = '';
+        return;
+    }
+
+    container.style.display = 'block';
+    lista.innerHTML = pastaMandadosItens.map((item, idx) => `
+        <div class="lote-item">
+            <div>
+                <strong>${item.mimeType === 'application/pdf' ? '📑' : '📷'} ${item.nomeArquivo}</strong><br>
+                <span style="color:#666; font-size:0.75rem;">
+                    ${item.nomeAudio ? `🎙️ Áudio pareado: ${item.nomeAudio}` : '🎙️ Usará o áudio gravado/anexado acima'}
+                </span>
+            </div>
+            <button type="button" class="btn-secundario" style="padding:5px 9px; font-size:0.75rem;" onclick="removerItemPastaMandados(${idx})">✕</button>
+        </div>
+    `).join('');
+}
+
+window.removerItemPastaMandados = function(idx) {
+    pastaMandadosItens.splice(idx, 1);
+    renderizarPastaMandados();
+};
+
+window.limparPastaMandados = function() {
+    pastaMandadosItens = [];
+    renderizarPastaMandados();
 };
 
 window.alternarGravacaoAudio = async function() {
@@ -1000,43 +1203,18 @@ window.aoSelecionarAudioArquivo = function(event) {
     const file = event.target.files[0];
     if (!file) return;
     audioMimeType = file.type || "audio/mp3";
-    const reader = new FileReader();
-    reader.onload = function(e) {
-        const dataUrl = e.target.result;
-        audioBase64 = dataUrl.split(',')[1];
+    lerArquivoComoBase64(file).then(({ dataUrl, base64 }) => {
+        audioBase64 = base64;
         const player = document.getElementById('playerAudio');
         player.src = dataUrl;
         player.style.display = 'block';
         document.getElementById('statusAudio').innerText = "✅ Áudio anexado";
         document.getElementById('boxAudio').classList.add('preenchido');
-    };
-    reader.readAsDataURL(file);
+    }).catch((err) => exibirAlerta(err.message, true));
 };
 
-window.processarEAdicionarNaFila = async function() {
-    if (!usuarioAtual) return;
-    const apiKey = localStorage.getItem('tjpe_gemini_key');
-    if (!apiKey) {
-        abrirModalConfig();
-        return;
-    }
-    if (!mandadoBase64 && !audioBase64) {
-        exibirAlerta("Envie o PDF ou foto do mandado, ou o áudio do cumprimento.", true);
-        return;
-    }
-
-    const btn = document.getElementById('btnAdicionarFila');
-    btn.disabled = true;
-    btn.innerText = "⏳ Lendo mandado, ouvindo áudio e montando certidão...";
-
-    try {
-        const separadorModelos = NL + NL + "---" + NL + NL;
-        const listaModelosTexto = modelosEmCache.length
-            ? modelosEmCache.map((m, i) => `MODELO ${i + 1} (${m.titulo}):${NL}${m.texto}`).join(separadorModelos)
-            : `MODELO PADRÃO:${NL}CERTIDÃO${NL}${NL}Certifico e dou fé que, em cumprimento ao mandado nº {{mandado}}, extraído dos autos do processo nº {{processo}}, referente à parte {{parte}}, no endereço {{endereco}}, {{relato}}.${NL}${NL}O referido é verdade e dou fé.${NL}Paulista/PE, {{data_atual}}.`;
-
-        const hojeBR = new Date().toLocaleDateString('pt-BR');
-        const prompt = `Você é assistente de Oficiala de Justiça do TJPE.
+async function gerarCertidaoComGemini({ apiKey, docBase64, docMime, audBase64, audMime, listaModelosTexto, hojeBR }) {
+    const prompt = `Você é assistente de Oficiala de Justiça do TJPE.
 Analise o DOCUMENTO DO MANDADO (PDF ou imagem) e o ÁUDIO relatando o cumprimento da diligência.
 Extraia os dados essenciais do mandado (número do processo, número/ID do mandado, nome da parte destinatária, endereço e finalidade), redija o relato técnico com base no áudio, escolha o modelo mais adequado e preencha os campos mantendo exatamente a estrutura e formatação do modelo escolhido. Substitua {{data_atual}} por "${hojeBR}".
 Retorne APENAS um JSON válido:
@@ -1051,23 +1229,94 @@ Retorne APENAS um JSON válido:
 MODELOS:
 ${listaModelosTexto}`;
 
-        const parts = [{ text: prompt }];
-        if (mandadoBase64) parts.push({ inline_data: { mime_type: mandadoMimeType, data: mandadoBase64 } });
-        if (audioBase64) parts.push({ inline_data: { mime_type: audioMimeType, data: audioBase64 } });
+    const parts = [{ text: prompt }];
+    if (docBase64) parts.push({ inline_data: { mime_type: docMime, data: docBase64 } });
+    if (audBase64) parts.push({ inline_data: { mime_type: audMime, data: audBase64 } });
 
-        const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-                contents: [{ parts }],
-                generationConfig: { responseMimeType: "application/json" }
-            })
+    const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+            contents: [{ parts }],
+            generationConfig: { responseMimeType: "application/json" }
+        })
+    });
+
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.error?.message || "Falha na API Gemini");
+    return JSON.parse(data.candidates[0].content.parts[0].text);
+}
+
+window.processarEAdicionarNaFila = async function() {
+    if (!usuarioAtual) return;
+    const apiKey = localStorage.getItem('tjpe_gemini_key');
+    if (!apiKey) {
+        abrirModalConfig();
+        return;
+    }
+
+    const temPasta = pastaMandadosItens.length > 0;
+    if (!temPasta && !mandadoBase64 && !audioBase64) {
+        exibirAlerta("Envie um PDF, foto ou pasta de mandados, ou grave/anexe um áudio.", true);
+        return;
+    }
+
+    const btn = document.getElementById('btnAdicionarFila');
+    btn.disabled = true;
+
+    try {
+        const separadorModelos = NL + NL + "---" + NL + NL;
+        const listaModelosTexto = modelosEmCache.length
+            ? modelosEmCache.map((m, i) => `MODELO ${i + 1} (${m.titulo}):${NL}${m.texto}`).join(separadorModelos)
+            : `MODELO PADRÃO:${NL}CERTIDÃO${NL}${NL}Certifico e dou fé que, em cumprimento ao mandado nº {{mandado}}, extraído dos autos do processo nº {{processo}}, referente à parte {{parte}}, no endereço {{endereco}}, {{relato}}.${NL}${NL}O referido é verdade e dou fé.${NL}Paulista/PE, {{data_atual}}.`;
+
+        const hojeBR = new Date().toLocaleDateString('pt-BR');
+
+        if (temPasta) {
+            let adicionados = 0;
+            for (let i = 0; i < pastaMandadosItens.length; i += 1) {
+                const itemPasta = pastaMandadosItens[i];
+                btn.innerText = `⏳ Processando mandado ${i + 1} de ${pastaMandadosItens.length} (${itemPasta.nomeArquivo})...`;
+
+                const resultado = await gerarCertidaoComGemini({
+                    apiKey,
+                    docBase64: itemPasta.base64,
+                    docMime: itemPasta.mimeType,
+                    audBase64: itemPasta.audioBase64 || audioBase64,
+                    audMime: itemPasta.audioMimeType || audioMimeType,
+                    listaModelosTexto,
+                    hojeBR
+                });
+
+                filaMandados.unshift({
+                    id: Date.now() + i,
+                    processo: resultado.processo || itemPasta.nomeArquivo,
+                    mandado: resultado.mandado || "-",
+                    parte: resultado.parte || "Parte não identificada",
+                    modeloUsado: resultado.modelo_usado || "Certidão",
+                    textoCertidao: resultado.texto_certidao || "",
+                    abertoEmDocx: false
+                });
+                adicionados += 1;
+            }
+
+            salvarFilaLocal();
+            limparPastaMandados();
+            exibirAlerta(`✅ ${adicionados} certidão(ões) da pasta enviada(s) para a fila!`, false);
+            mudarAba('fila');
+            return;
+        }
+
+        btn.innerText = "⏳ Lendo mandado, ouvindo áudio e montando certidão...";
+        const resultado = await gerarCertidaoComGemini({
+            apiKey,
+            docBase64: mandadoBase64,
+            docMime: mandadoMimeType,
+            audBase64: audioBase64,
+            audMime: audioMimeType,
+            listaModelosTexto,
+            hojeBR
         });
-
-        const data = await resp.json();
-        if (!resp.ok) throw new Error(data.error?.message || "Falha na API Gemini");
-
-        const resultado = JSON.parse(data.candidates[0].content.parts[0].text);
 
         filaMandados.unshift({
             id: Date.now(),
@@ -1124,7 +1373,7 @@ window.renderizarFila = function() {
     atualizarContadorFila();
 
     if (filaMandados.length === 0) {
-        listaEl.innerHTML = `<div class="info-card">Nenhum mandado na fila. Envie o PDF/foto e áudio na aba <strong>📄 Novo Mandado</strong>.</div>`;
+        listaEl.innerHTML = `<div class="info-card">Nenhum mandado na fila. Envie o PDF, foto ou pasta e áudio na aba <strong>📄 Novo Mandado</strong>.</div>`;
         return;
     }
 

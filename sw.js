@@ -1,4 +1,4 @@
-const CACHE_NAME = 'certidoes-tjpe-v1';
+const CACHE_NAME = 'certidoes-tjpe-v3';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
